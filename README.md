@@ -52,18 +52,34 @@ VINN ──► [Bootstrapped S/H (N)] ──┘                                 
 
 ## Circuit Schematics & Layout
 
-The Virtuoso cellviews are generated procedurally by the SKILL scripts in `scripts/schematics/` and `scripts/layout/` using continuous Manhattan wiring, mirrored differential topology, and `NLPLabel` custom symbols (`0` errors, `0` warnings across refactored views).
+All Virtuoso IC617 cellviews are generated procedurally by the SKILL scripts in `scripts/schematics/` and `scripts/layout/` using continuous Manhattan wiring, mirrored differential topology, and `NLPLabel` custom symbols (`0` errors, `0` warnings across refactored views), and exported directly from Virtuoso via `hiExportImage`.
 
-| Library / Cellview | View | Verification Status | Target Capture Path (`docs/images/`) |
+| Library / Cellview | View | Verification Status | Exported Image |
 | --- | --- | --- | --- |
-| `sar_adc_90nm/sar_adc_top` | `schematic` | `schCheck`: 0 errors, 0 warnings | `01_sar_adc_top_schematic.png` *(Pending GUI export)* |
-| `sar_adc_90nm/bootstrapped_sh` | `schematic` | `schCheck`: 0 errors, 0 warnings | `02_bootstrapped_sh_schematic.png` *(Pending GUI export)* |
-| `sar_adc_90nm/strongarm_comp` | `schematic` | `schCheck`: 0 errors, 0 warnings; LVS Clean | `03_strongarm_comp_schematic.png` *(Pending GUI export)* |
-| `sar_adc_90nm/cdac_array_8b` | `schematic` | `schCheck`: 0 errors, 0 warnings; LVS Clean | `04_cdac_array_8b_schematic.png` *(Pending GUI export)* |
-| `sar_adc_90nm/strongarm_comp` | `layout` | Diva DRC 0 errors, LVS Clean (10/10 nets, 7/7 terms) | `05_strongarm_comp_layout.png` *(Pending GUI export)* |
-| `sar_adc_90nm/cdac_array_8b` | `layout` | Diva DRC 0 errors, LVS Clean (10/10 nets, 10/10 terms) | `06_cdac_array_8b_layout.png` *(Pending GUI export)* |
+| `sar_adc_90nm/sar_adc_top` | `schematic` | `schCheck`: 0 errors, 0 warnings | `docs/images/01_sar_adc_top_schematic.png` |
+| `sar_adc_90nm/bootstrapped_sh` | `schematic` | `schCheck`: 0 errors, 0 warnings | `docs/images/02_bootstrapped_sh_schematic.png` |
+| `sar_adc_90nm/strongarm_comp` | `schematic` | `schCheck`: 0 errors, 0 warnings; LVS Clean | `docs/images/03_strongarm_comp_schematic.png` |
+| `sar_adc_90nm/cdac_array_8b` | `schematic` | `schCheck`: 0 errors, 0 warnings; LVS Clean | `docs/images/04_cdac_array_8b_schematic.png` |
+| `sar_adc_90nm/strongarm_comp` | `layout` | Diva DRC 0 errors, LVS Clean (10/10 nets, 7/7 terms) | `docs/images/05_strongarm_comp_layout.png` |
+| `sar_adc_90nm/cdac_array_8b` | `layout` | Diva DRC 0 errors, LVS Clean (10/10 nets, 10/10 terms) | `docs/images/06_cdac_array_8b_layout.png` |
 
-`docs/images/` is reserved for direct Virtuoso GUI exports once exported from the EDA environment. No schematic or layout images are fabricated or checked in as placeholders.
+### Top-Level 8-Bit Asynchronous SAR ADC Schematic (`sar_adc_top`)
+![Top-Level 8-Bit Asynchronous SAR ADC Schematic](docs/images/01_sar_adc_top_schematic.png)
+
+### Bootstrapped Sample-and-Hold Switch Schematic (`bootstrapped_sh`)
+![Bootstrapped Sample-and-Hold Switch Schematic](docs/images/02_bootstrapped_sh_schematic.png)
+
+### Dynamic StrongARM Latch Comparator Schematic (`strongarm_comp`)
+![Dynamic StrongARM Latch Comparator Schematic](docs/images/03_strongarm_comp_schematic.png)
+
+### 8-Bit Binary-Weighted MIMCAP Array Schematic (`cdac_array_8b`)
+![8-Bit Binary-Weighted MIMCAP Array Schematic](docs/images/04_cdac_array_8b_schematic.png)
+
+### StrongARM Comparator Silicon Layout (`strongarm_comp` — ABBA-BAAB, DRC 0, LVS Clean)
+![StrongARM Comparator Common-Centroid Silicon Layout](docs/images/05_strongarm_comp_layout.png)
+
+### 16×16 Common-Centroid CDAC Array Layout (`cdac_array_8b` — Dummy Ring, DRC 0, LVS Clean)
+![16x16 Common-Centroid CDAC MIMCAP Array Layout](docs/images/06_cdac_array_8b_layout.png)
 
 ---
 
@@ -97,7 +113,7 @@ The Virtuoso cellviews are generated procedurally by the SKILL scripts in `scrip
 ├── DESIGN_REPORT.md                       # Sizing equations, matching strategy & DRC/LVS/PEX report
 ├── docs/
 │   ├── ENV_DISCOVERY.md                   # Tool versions, PDK paths, devices & verification decks
-│   └── images/                            # Reserved for Virtuoso schematic/layout PNG captures
+│   └── images/                            # Exported Virtuoso schematic & layout PNG captures
 ├── scripts/
 │   ├── discover_env.sh                    # Headless environment discovery
 │   ├── inspect_pdk.sh / inspect_gpdk090.il# PDK cell & PCell parameter probing
