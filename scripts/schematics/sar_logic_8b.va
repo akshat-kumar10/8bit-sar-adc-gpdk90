@@ -1,0 +1,178 @@
+// sar_logic_8b.va - Asynchronous 8-Bit SAR Control Logic (Verilog-A)
+// Drives self-timed StrongARM comparator clock (cmp_clk) via RDY detection
+// and controls complementary differential CDAC switches (bp[7:0], bn[7:0]).
+`include "constants.vams"
+`include "disciplines.vams"
+
+module sar_logic_8b(
+    clk_samp, clk_sampb, cmp_clk, outp, outn, eoc,
+    bp7, bp6, bp5, bp4, bp3, bp2, bp1, bp0,
+    bn7, bn6, bn5, bn4, bn3, bn2, bn1, bn0,
+    d7, d6, d5, d4, d3, d2, d1, d0,
+    vdd, vss
+);
+    input  clk_samp, outp, outn, vdd, vss;
+    output clk_sampb, cmp_clk, eoc;
+    output bp7, bp6, bp5, bp4, bp3, bp2, bp1, bp0;
+    output bn7, bn6, bn5, bn4, bn3, bn2, bn1, bn0;
+    output d7, d6, d5, d4, d3, d2, d1, d0;
+
+    electrical clk_samp, clk_sampb, cmp_clk, outp, outn, eoc;
+    electrical bp7, bp6, bp5, bp4, bp3, bp2, bp1, bp0;
+    electrical bn7, bn6, bn5, bn4, bn3, bn2, bn1, bn0;
+    electrical d7, d6, d5, d4, d3, d2, d1, d0;
+    electrical vdd, vss;
+
+    parameter real vth       = 0.6;
+    parameter real tr        = 40p;
+    parameter real tf        = 40p;
+    parameter real t_dac     = 2.2n;   // CDAC settling wait before firing comparator
+    parameter real t_rst     = 0.5n;   // Comparator reset pulse width
+    parameter real t_eval_to = 3.5n;   // Metastability timeout fallback
+
+    integer state;          // 0=idle/sample, 1=settle, 2=compare, 3=reset, 4=done
+    integer bit_idx;        // 7 down to 0
+    integer bits[0:7];      // Current trial register (1 or 0)
+    integer dout[0:7];      // Latched final output code
+    integer i;
+    integer cmp_clk_val;
+    integer eoc_val;
+    integer samp_active;
+    integer rdy_flag;
+    real    t_next_fire;
+    real    t_timeout;
+    real    vhi, vlo;
+
+    analog begin
+        @(initial_step) begin
+            state       = 0;
+            bit_idx     = 7;
+            cmp_clk_val = 0;
+            eoc_val     = 0;
+            samp_active = 1;
+            t_next_fire = 1e9;
+            t_timeout   = 1e9;
+            for (i = 0; i < 8; i = i + 1) begin
+                bits[i] = 0;
+                dout[i] = 0;
+            end
+        end
+
+        vhi = V(vdd);
+        vlo = V(vss);
+
+        // Start sampling when clk_samp rises
+        @(cross(V(clk_samp) - vth, +1)) begin
+            samp_active = 1;
+            state       = 0;
+            cmp_clk_val = 0;
+            eoc_val     = 0;
+            t_next_fire = 1e9;
+            t_timeout   = 1e9;
+            for (i = 0; i < 8; i = i + 1) begin
+                bits[i] = 0;
+            end
+        end
+
+        // Begin asynchronous SAR conversion when clk_samp falls
+        @(cross(V(clk_samp) - vth, -1)) begin
+            samp_active = 0;
+            bit_idx     = 7;
+            eoc_val     = 0;
+            cmp_clk_val = 0;
+            for (i = 0; i < 8; i = i + 1) begin
+                bits[i] = 0;
+            end
+            bits[7]     = 1;   // MSB trial guess
+            state       = 1;
+            t_next_fire = $abstime + t_dac;
+            t_timeout   = 1e9;
+        end
+
+        // Timer event for CDAC settle -> fire comparator, or reset -> next bit
+        @(timer(t_next_fire)) begin
+            if (state == 1 && samp_active == 0) begin
+                cmp_clk_val = 1;
+                state       = 2;
+                t_next_fire = 1e9;
+                t_timeout   = $abstime + t_eval_to;
+            end else if (state == 3 && samp_active == 0) begin
+                if (bit_idx > 0) begin
+                    bit_idx       = bit_idx - 1;
+                    bits[bit_idx] = 1;   // Next speculative trial
+                    state         = 1;
+                    t_next_fire   = $abstime + t_dac;
+                end else begin
+                    for (i = 0; i < 8; i = i + 1) begin
+                        dout[i] = bits[i];
+                    end
+                    eoc_val     = 1;
+                    state       = 4;
+                    t_next_fire = 1e9;
+                end
+            end
+        end
+
+        // Asynchronous comparator completion detection (XOR / NOR of active-low outputs)
+        // StrongARM outputs reset to VDD; during eval one side pulls to VSS (< 0.35*VDD).
+        @(cross(V(outp) - 0.35*vhi, -1) or cross(V(outn) - 0.35*vhi, -1)) begin
+            if (state == 2 && samp_active == 0) begin
+                if (V(outp) > V(outn)) begin
+                    bits[bit_idx] = 1;
+                end else begin
+                    bits[bit_idx] = 0;
+                end
+                cmp_clk_val = 0;
+                state       = 3;
+                t_timeout   = 1e9;
+                t_next_fire = $abstime + t_rst;
+            end
+        end
+
+        // Metastability timeout fallback
+        @(timer(t_timeout)) begin
+            if (state == 2 && samp_active == 0) begin
+                if (V(outp) > V(outn)) begin
+                    bits[bit_idx] = 1;
+                end else begin
+                    bits[bit_idx] = 0;
+                end
+                cmp_clk_val = 0;
+                state       = 3;
+                t_timeout   = 1e9;
+                t_next_fire = $abstime + t_rst;
+            end
+        end
+
+        V(clk_sampb) <+ transition(samp_active ? vlo : vhi, 0, tr, tf);
+        V(cmp_clk)   <+ transition(cmp_clk_val ? vhi : vlo, 0, tr, tf);
+        V(eoc)       <+ transition(eoc_val     ? vhi : vlo, 0, tr, tf);
+
+        V(bp7) <+ transition(bits[7] ? vhi : vlo, 0, tr, tf);
+        V(bp6) <+ transition(bits[6] ? vhi : vlo, 0, tr, tf);
+        V(bp5) <+ transition(bits[5] ? vhi : vlo, 0, tr, tf);
+        V(bp4) <+ transition(bits[4] ? vhi : vlo, 0, tr, tf);
+        V(bp3) <+ transition(bits[3] ? vhi : vlo, 0, tr, tf);
+        V(bp2) <+ transition(bits[2] ? vhi : vlo, 0, tr, tf);
+        V(bp1) <+ transition(bits[1] ? vhi : vlo, 0, tr, tf);
+        V(bp0) <+ transition(bits[0] ? vhi : vlo, 0, tr, tf);
+
+        V(bn7) <+ transition(bits[7] ? vlo : vhi, 0, tr, tf);
+        V(bn6) <+ transition(bits[6] ? vlo : vhi, 0, tr, tf);
+        V(bn5) <+ transition(bits[5] ? vlo : vhi, 0, tr, tf);
+        V(bn4) <+ transition(bits[4] ? vlo : vhi, 0, tr, tf);
+        V(bn3) <+ transition(bits[3] ? vlo : vhi, 0, tr, tf);
+        V(bn2) <+ transition(bits[2] ? vlo : vhi, 0, tr, tf);
+        V(bn1) <+ transition(bits[1] ? vlo : vhi, 0, tr, tf);
+        V(bn0) <+ transition(bits[0] ? vlo : vhi, 0, tr, tf);
+
+        V(d7)  <+ transition(dout[7] ? vhi : vlo, 0, tr, tf);
+        V(d6)  <+ transition(dout[6] ? vhi : vlo, 0, tr, tf);
+        V(d5)  <+ transition(dout[5] ? vhi : vlo, 0, tr, tf);
+        V(d4)  <+ transition(dout[4] ? vhi : vlo, 0, tr, tf);
+        V(d3)  <+ transition(dout[3] ? vhi : vlo, 0, tr, tf);
+        V(d2)  <+ transition(dout[2] ? vhi : vlo, 0, tr, tf);
+        V(d1)  <+ transition(dout[1] ? vhi : vlo, 0, tr, tf);
+        V(d0)  <+ transition(dout[0] ? vhi : vlo, 0, tr, tf);
+    end
+endmodule

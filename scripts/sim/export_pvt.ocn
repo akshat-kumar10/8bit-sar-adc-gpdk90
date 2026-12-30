@@ -1,0 +1,47 @@
+; export_pvt.ocn - Export ADC samples & power for NN, SS, FF corners
+let((corners)
+    corners = '(
+        ("nn" 1.20 0.60)
+        ("ss" 1.08 0.54)
+        ("ff" 1.32 0.66)
+    )
+    foreach(c corners
+        let((tag vdd vcm rawPath csvPath p pwr_vdd pwr_vref pwr_vcm pwr_tot ts tin code bitv)
+            tag  = car(c)
+            vdd  = cadr(c)
+            vcm  = caddr(c)
+            rawPath = sprintf(nil "/home/work/vlsi_workspace/sar_project/sim/adc_%s.raw" tag)
+            csvPath = sprintf(nil "/home/work/vlsi_workspace/sar_project/sim/adc_%s_samples.csv" tag)
+            openResults(rawPath)
+            selectResult('tran)
+            p = outfile(csvPath "w")
+            fprintf(p "idx,time,vin_diff,code,vout_ideal,eoc\n")
+            for(i 2 129
+                ts  = (i * 100.0 + 95.0) * 1.0e-9
+                tin = (i * 100.0 + 24.8) * 1.0e-9
+                code = 0
+                for(bi 0 7
+                    bitv = value(v(sprintf(nil "d%d" bi)) ts)
+                    when(bitv > 0.5*vdd
+                        code = code + round(expt(2 bi))
+                    )
+                )
+                fprintf(p "%d,%.12e,%.8e,%d,%.8e,%.8e\n"
+                    i-2 ts (value(v("vinp") tin) - value(v("vinn") tin)) code value(v("vout_ideal") ts) value(v("eoc") ts))
+            )
+            close(p)
+            pwr_vdd  = -average(clip(i("V_VDD:p")   200n 13.0u)) * vdd
+            pwr_vref = -average(clip(i("V_VREFP:p") 200n 13.0u)) * vdd
+            pwr_vcm  = -average(clip(i("V_VCM:p")   200n 13.0u)) * vcm
+            pwr_tot  = pwr_vdd + pwr_vref + pwr_vcm
+            p = outfile(sprintf(nil "/home/work/vlsi_workspace/sar_project/sim/adc_%s_power.txt" tag) "w")
+            fprintf(p "pwr_vdd_uw=%.4f\npwr_vref_uw=%.4f\npwr_vcm_uw=%.4f\npwr_tot_uw=%.4f\n"
+                pwr_vdd*1e6 pwr_vref*1e6 pwr_vcm*1e6 pwr_tot*1e6)
+            close(p)
+            printf("=== PVT %s POWER: vdd=%.2fuW vref=%.2fuW vcm=%.2fuW total=%.2fuW ===\n"
+                tag pwr_vdd*1e6 pwr_vref*1e6 pwr_vcm*1e6 pwr_tot*1e6)
+        )
+    )
+)
+printf("=== EXPORT_PVT_DONE ===\n")
+exit()

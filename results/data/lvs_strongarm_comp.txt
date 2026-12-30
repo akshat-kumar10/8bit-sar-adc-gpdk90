@@ -1,0 +1,100 @@
+@(#)$CDS: LVS version 6.1.7-64b 11/09/2015 12:38 (sjfnl124) $
+
+Command line: /opt/IC617/tools.lnx86/dfII/bin/64bit/LVS -dir /home/work/vlsi_workspace/sar_project/verify/lvs_strongarm_comp -l -s -x/home/work/vlsi_workspace/sar_project/verify/lvs_strongarm_comp/xref.out -f -t /home/work/vlsi_workspace/sar_project/verify/lvs_strongarm_comp/layout /home/work/vlsi_workspace/sar_project/verify/lvs_strongarm_comp/schematic
+Like matching is enabled.
+Net swapping is enabled.
+Creating cross reference file /home/work/vlsi_workspace/sar_project/verify/lvs_strongarm_comp/xref.out.
+Fixed device checking is enabled.
+Using terminal names as correspondence points.
+
+ GENERIC PDK LVS Rules
+
+    Net-list summary for /home/work/vlsi_workspace/sar_project/verify/lvs_strongarm_comp/layout/netlist
+       count
+        10              nets
+        7               terminals
+        8               pmos1v
+        14              nmos1v
+
+    Net-list summary for /home/work/vlsi_workspace/sar_project/verify/lvs_strongarm_comp/schematic/netlist
+       count
+        10              nets
+        7               terminals
+        6               pmos1v
+        5               nmos1v
+
+
+    Terminal correspondence points
+    N6        N2        CLK
+    N8        N3        OUTN
+    N7        N1        OUTP
+    N9        N0        VDD
+    N5        N8        VINN
+    N3        N9        VINP
+    N4        N6        VSS
+
+Devices in the rules but not in the netlist:
+        nmos1v_hvt nmos1v_iso nmos1v_nat nmos2v nmos2v_nat pmos1v_hvt pmos2v
+        resm1 resm2 resm3 resm4 resm5 resm6 resm7 resm8 resm9 resnsndiff
+        resnsnpoly resnspdiff resnsppoly resnwoxide resnwsti ressndiff
+        ressnpoly resspdiff ressppoly nmoscap1v nmoscap1v3 nmoscap2v
+        nmoscap2v3 pmoscap1v pmoscap1v3 pmoscap2v pmoscap2v3 pnp npn vpnp2
+        vpnp5 vpnp10 ndio pdio mimcap
+
+The net-lists match.
+
+                             layout  schematic
+                                instances
+        un-matched              0       0      
+        rewired                 0       0      
+        size errors             0       0      
+        pruned                  0       0      
+        active                  22      11     
+        total                   22      11     
+
+                                  nets
+        un-matched              0       0      
+        merged                  0       0      
+        pruned                  0       0      
+        active                  10      10     
+        total                   10      10     
+
+                                terminals
+        un-matched              0       0      
+        matched but
+        different type          0       0      
+        total                   7       7      
+
+
+Probe files from /home/work/vlsi_workspace/sar_project/verify/lvs_strongarm_comp/schematic
+
+devbad.out:
+
+netbad.out:
+
+mergenet.out:
+
+termbad.out:
+
+prunenet.out:
+
+prunedev.out:
+
+audit.out:
+
+
+Probe files from /home/work/vlsi_workspace/sar_project/verify/lvs_strongarm_comp/layout
+
+devbad.out:
+
+netbad.out:
+
+mergenet.out:
+
+termbad.out:
+
+prunenet.out:
+
+prunedev.out:
+
+audit.out:

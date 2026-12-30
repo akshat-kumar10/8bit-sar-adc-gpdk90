@@ -1,0 +1,49 @@
+// sim_comp_post_p05.scs - Post-Layout StrongARM Sensitivity (+0.5 LSB) with extracted gpdk090 RC
+simulator lang=spectre
+global 0
+
+include "/home/work/gpdk090_v4.6/models/spectre/gpdk090.scs" section=NN
+
+parameters vdd=1.2 vcm=0.6 dvin=4.6875m
+
+subckt strongarm_comp_pex (VINP VINN CLK OUTP OUTN VDD VSS)
+    // Geometry-extracted interconnect RC from sar_adc_90nm/strongarm_comp/extracted (gpdk090_9l.ict)
+    R_VINP (VINP VINP_i) resistor r=2.3154
+    C_VINP (VINP_i VSS)  capacitor c=1.0062f
+    R_VINN (VINN VINN_i) resistor r=2.1714
+    C_VINN (VINN_i VSS)  capacitor c=0.9511f
+    R_CLK  (CLK  CLK_i)  resistor r=5.2967
+    C_CLK  (CLK_i VSS)   capacitor c=2.9793f
+    R_OUTP (OUTP_i OUTP) resistor r=6.1921
+    C_OUTP (OUTP_i VSS)  capacitor c=2.6174f
+    R_OUTN (OUTN_i OUTN) resistor r=6.3561
+    C_OUTN (OUTN_i VSS)  capacitor c=2.6721f
+    C_DIN  (DI_N VSS)    capacitor c=2.6318f
+    C_DIP  (DI_P VSS)    capacitor c=2.3104f
+    C_TAIL (TAIL VSS)    capacitor c=2.9913f
+
+    M_TAIL (TAIL   CLK_i  VSS  VSS) gpdk090_nmos1v w=2u l=100n m=2
+    M_IN1  (DI_N   VINP_i TAIL VSS) gpdk090_nmos1v w=2u l=200n m=4
+    M_IN2  (DI_P   VINN_i TAIL VSS) gpdk090_nmos1v w=2u l=200n m=4
+    M_N1   (OUTN_i OUTP_i DI_N VSS) gpdk090_nmos1v w=1u l=100n m=2
+    M_N2   (OUTP_i OUTN_i DI_P VSS) gpdk090_nmos1v w=1u l=100n m=2
+    M_P1   (OUTN_i OUTP_i VDD  VDD) gpdk090_pmos1v w=2u l=100n m=2
+    M_P2   (OUTP_i OUTN_i VDD  VDD) gpdk090_pmos1v w=2u l=100n m=2
+    M_R1   (DI_N   CLK_i  VDD  VDD) gpdk090_pmos1v w=1u l=100n m=1
+    M_R2   (DI_P   CLK_i  VDD  VDD) gpdk090_pmos1v w=1u l=100n m=1
+    M_R3   (OUTN_i CLK_i  VDD  VDD) gpdk090_pmos1v w=1u l=100n m=1
+    M_R4   (OUTP_i CLK_i  VDD  VDD) gpdk090_pmos1v w=1u l=100n m=1
+ends strongarm_comp_pex
+
+V_VDD (vdd 0) vsource dc=vdd type=dc
+V_INP (vinp 0) vsource dc=vcm+dvin/2 type=dc
+V_INN (vinn 0) vsource dc=vcm-dvin/2 type=dc
+V_CLK (clk 0) vsource type=pulse val0=0 val1=vdd delay=1n rise=30p fall=30p width=1.5n period=4n
+
+X_CMP (vinp vinn clk outp outn vdd 0) strongarm_comp_pex
+C_OP  (outp 0) capacitor c=5f
+C_ON  (outn 0) capacitor c=5f
+
+simOpts options reltol=1e-4 vabstol=1e-6 iabstol=1e-12 temp=27
+tran1 tran stop=4n maxstep=5p errpreset=conservative
+save clk outp outn vinp vinn

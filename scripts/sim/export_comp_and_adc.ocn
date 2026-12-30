@@ -1,0 +1,60 @@
+; export_comp_and_adc.ocn - Export StrongARM step CSV and SAR ADC coherent CSV + power
+; 1) StrongARM +0.5 LSB / -0.5 LSB / +1 LSB
+let((cases p)
+    cases = '(("comp_p05" "comp_p05.raw" "comp_p05.csv")
+              ("comp_m05" "comp_m05.raw" "comp_m05.csv")
+              ("comp_p10" "comp_p10.raw" "comp_p10.csv"))
+    foreach(c cases
+        let((rawPath csvPath tArr outp outn clk)
+            rawPath = sprintf(nil "/home/work/vlsi_workspace/sar_project/sim/%s" cadr(c))
+            csvPath = sprintf(nil "/home/work/vlsi_workspace/sar_project/sim/%s" caddr(c))
+            openResults(rawPath)
+            selectResult('tran)
+            p = outfile(csvPath "w")
+            fprintf(p "time,clk,outp,outn\n")
+            for(k 0 250
+                ts = (0.8 + k * 0.008) * 1.0e-9
+                fprintf(p "%.12e,%.8e,%.8e,%.8e\n" ts value(v("clk") ts) value(v("outp") ts) value(v("outn") ts))
+            )
+            close(p)
+            printf("=== EXPORTED %s ===\n" car(c))
+        )
+    )
+)
+
+; 2) Full SAR ADC coherent samples + average power (NN)
+let((rawPath csvPath p pwr_vdd pwr_vref pwr_vcm pwr_tot code ts bitv bIdx)
+    rawPath = "/home/work/vlsi_workspace/sar_project/sim/adc_nn.raw"
+    csvPath = "/home/work/vlsi_workspace/sar_project/sim/adc_nn_samples.csv"
+    openResults(rawPath)
+    selectResult('tran)
+    p = outfile(csvPath "w")
+    fprintf(p "idx,time,vin_diff,code,vout_ideal,eoc\n")
+    for(i 2 129
+        ; Sample outputs just before end of 100 ns cycle (at +95 ns) and analog input at +24.8 ns
+        ts = (i * 100.0 + 95.0) * 1.0e-9
+        tin = (i * 100.0 + 24.8) * 1.0e-9
+        code = 0
+        for(bi 0 7
+            bitv = value(v(sprintf(nil "d%d" bi)) ts)
+            when(bitv > 0.6
+                code = code + round(expt(2 bi))
+            )
+        )
+        fprintf(p "%d,%.12e,%.8e,%d,%.8e,%.8e\n"
+            i-2 ts (value(v("vinp") tin) - value(v("vinn") tin)) code value(v("vout_ideal") ts) value(v("eoc") ts))
+    )
+    close(p)
+    pwr_vdd  = -average(clip(i("V_VDD:p")   200n 13.0u)) * 1.2
+    pwr_vref = -average(clip(i("V_VREFP:p") 200n 13.0u)) * 1.2
+    pwr_vcm  = -average(clip(i("V_VCM:p")   200n 13.0u)) * 0.6
+    pwr_tot  = pwr_vdd + pwr_vref + pwr_vcm
+    p = outfile("/home/work/vlsi_workspace/sar_project/sim/adc_nn_power.txt" "w")
+    fprintf(p "pwr_vdd_uw=%.4f\npwr_vref_uw=%.4f\npwr_vcm_uw=%.4f\npwr_tot_uw=%.4f\n"
+        pwr_vdd*1e6 pwr_vref*1e6 pwr_vcm*1e6 pwr_tot*1e6)
+    close(p)
+    printf("=== ADC_NN POWER: vdd=%.2fuW vref=%.2fuW vcm=%.2fuW total=%.2fuW ===\n"
+        pwr_vdd*1e6 pwr_vref*1e6 pwr_vcm*1e6 pwr_tot*1e6)
+)
+printf("=== EXPORT_COMP_ADC_DONE ===\n")
+exit()

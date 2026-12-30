@@ -1,0 +1,19 @@
+; export_sh.ocn - Run in ocean or virtuoso -nograph to dump sampled SH CSV
+openResults("/home/work/vlsi_workspace/sar_project/sim/sh.raw")
+selectResult('tran)
+fp = outfile("/home/work/vlsi_workspace/sar_project/sim/sh_samples.csv" "w")
+fprintf(fp "idx,time,vin,vout,vg,vt,vb\n")
+for(i 2 129
+    ts = (i * 100.0 + 24.8) * 1.0e-9
+    fprintf(fp "%d,%.12e,%.8e,%.8e,%.8e,%.8e,%.8e\n"
+        i-2 ts
+        value(v("vin") ts)
+        value(v("vout") ts)
+        value(v("X_SH.VG") ts)
+        value(v("X_SH.VT") ts)
+        value(v("X_SH.VB") ts)
+    )
+)
+close(fp)
+printf("=== EXPORT_SH_DONE ===\n")
+exit()

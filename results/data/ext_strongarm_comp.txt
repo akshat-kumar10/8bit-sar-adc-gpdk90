@@ -1,0 +1,6 @@
+=== DIVA EXTRACTED SUMMARY: strongarm_comp ===
+TOTAL_INSTANCES=22
+TOTAL_NETS=10
+TERMINALS=("CLK" "OUTN" "OUTP" "VDD" "VINN" "VINP" "VSS")
+  [  14] gpdk090/nmos1v
+  [   8] gpdk090/pmos1v

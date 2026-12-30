@@ -1,0 +1,14 @@
+[
+  {
+    "case": "Pre-Layout (+0.5 LSB)",
+    "delay_ps": 111.99999999999999,
+    "final_outp": 1.20010732,
+    "final_outn": 1.19992251
+  },
+  {
+    "case": "Post-Layout + Extracted RC (+0.5 LSB)",
+    "delay_ps": 135.99999999999994,
+    "final_outp": 1.20025716,
+    "final_outn": 1.1997684
+  }
+]

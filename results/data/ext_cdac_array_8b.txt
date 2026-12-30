@@ -1,0 +1,5 @@
+=== DIVA EXTRACTED SUMMARY: cdac_array_8b ===
+TOTAL_INSTANCES=256
+TOTAL_NETS=11
+TERMINALS=("B0" "B1" "B2" "B3" "B4" "B5" "B6" "B7" "BDUM" "VTOP")
+  [ 256] gpdk090/mimcap

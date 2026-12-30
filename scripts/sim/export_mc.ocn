@@ -1,0 +1,32 @@
+; export_mc.ocn - Extract exact Vos (mV) from all 200 Spectre MC runs via famValue
+let((outP baseDir voutn swp sv wv tHit vos_mv ts runIdx)
+    baseDir = "/home/work/vlsi_workspace/sar_project/sim/comp_mc.raw"
+    openResults(baseDir)
+    selectResult('tran)
+    voutn = v("outn")
+    swp = famGetSweepValues(voutn)
+    outP = outfile("/home/work/vlsi_workspace/sar_project/sim/comp_mc_offset.csv" "w")
+    fprintf(outP "run,t_cross_ns,vos_mv\n")
+    runIdx = 1
+    foreach(sv swp
+        wv = famValue(voutn sv)
+        tHit = nil
+        for(cyc 0 119
+            ts = (cyc * 2.0 + 1.2) * 1.0e-9
+            let((vv)
+                vv = value(wv ts)
+                when(!tHit && vv && vv < 0.6
+                    tHit = ts
+                )
+            )
+        )
+        if(tHit then
+            vos_mv = -30.0 + 0.25 * (tHit * 1.0e9)
+            fprintf(outP "%d,%.3f,%.4f\n" runIdx tHit*1e9 vos_mv)
+        )
+        runIdx = runIdx + 1
+    )
+    close(outP)
+    printf("=== EXPORT_MC_DONE count=%d ===\n" runIdx - 1)
+    exit()
+)

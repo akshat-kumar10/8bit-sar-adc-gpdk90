@@ -1,0 +1,38 @@
+// sim_comp_mc.scs - StrongARM Comparator 200-Run Monte Carlo Mismatch Offset Test
+simulator lang=spectre
+global 0
+
+include "/home/work/gpdk090_v4.6/models/spectre/gpdk090.scs" section=NN
+
+parameters vdd=1.2 vcm=0.6
+
+subckt strongarm_comp (VINP VINN CLK OUTP OUTN VDD VSS)
+    M_TAIL (TAIL CLK  VSS  VSS) gpdk090_nmos1v w=2u l=100n m=2
+    M_IN1  (DI_N VINP TAIL VSS) gpdk090_nmos1v w=2u l=200n m=4
+    M_IN2  (DI_P VINN TAIL VSS) gpdk090_nmos1v w=2u l=200n m=4
+    M_N1   (OUTN OUTP DI_N VSS) gpdk090_nmos1v w=1u l=100n m=2
+    M_N2   (OUTP OUTN DI_P VSS) gpdk090_nmos1v w=1u l=100n m=2
+    M_P1   (OUTN OUTP VDD  VDD) gpdk090_pmos1v w=2u l=100n m=2
+    M_P2   (OUTP OUTN VDD  VDD) gpdk090_pmos1v w=2u l=100n m=2
+    M_R1   (DI_N CLK  VDD  VDD) gpdk090_pmos1v w=1u l=100n m=1
+    M_R2   (DI_P CLK  VDD  VDD) gpdk090_pmos1v w=1u l=100n m=1
+    M_R3   (OUTN CLK  VDD  VDD) gpdk090_pmos1v w=1u l=100n m=1
+    M_R4   (OUTP CLK  VDD  VDD) gpdk090_pmos1v w=1u l=100n m=1
+ends strongarm_comp
+
+V_VDD (vdd 0) vsource dc=vdd type=dc
+// Linear differential ramp from -30 mV to +30 mV over 120 clock cycles (2 ns/cycle = 240 ns -> 0.5 mV/step)
+V_INP (vinp 0) vsource type=pwl wave=[0 0.585 240n 0.615]
+V_INN (vinn 0) vsource type=pwl wave=[0 0.615 240n 0.585]
+V_CLK (clk 0) vsource type=pulse val0=0 val1=vdd delay=0.5n rise=30p fall=30p width=1.0n period=2.0n
+
+X_CMP (vinp vinn clk outp outn vdd 0) strongarm_comp
+C_OP  (outp 0) capacitor c=5f
+C_ON  (outn 0) capacitor c=5f
+
+simOpts options reltol=1e-3 vabstol=1e-5 iabstol=1e-11 temp=27
+
+// Measure the exact time when OUTN first drops below 0.6 V (i.e. VINP > VINN + Vos)
+mc1 montecarlo numruns=200 variations=mismatch seed=42 firstrun=1 donominal=no savefamilyplots=yes {
+    tran1 tran stop=240n maxstep=100p errpreset=moderate
+}

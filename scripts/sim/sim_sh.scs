@@ -1,0 +1,40 @@
+// sim_sh.scs - Standalone Bootstrapped S/H Nyquist Coherent Linearity Test (gpdk090)
+simulator lang=spectre
+global 0
+
+include "/home/work/gpdk090_v4.6/models/spectre/gpdk090.scs" section=NN
+
+parameters vdd=1.2 fs=10e6 per=1/fs pw=25n fin=1.0e6*4.609375
+
+subckt bootstrapped_sh (VIN VOUT CLK VDD VSS)
+    MP_INV (CLKB CLK VDD VDD) gpdk090_pmos1v w=1u l=100n m=1
+    MN_INV (CLKB CLK VSS VSS) gpdk090_nmos1v w=0.5u l=100n m=1
+
+    C_BOOT (VT VB) gpdk090_mimcap area=492.84p perim=88.8u m=1
+
+    M1_CHG    (VT   VG   VDD  VT)  gpdk090_pmos1v w=2u   l=100n m=1
+    M2_BRST   (VB   CLKB VSS  VSS) gpdk090_nmos1v w=2u   l=100n m=1
+    M3_VBIN   (VB   VG   VIN  VSS) gpdk090_nmos1v w=2u   l=100n m=1
+
+    M4_PASS   (VG   NG   VT   VT)  gpdk090_pmos1v w=2u   l=100n m=2
+    M5_SHLD   (VG   VDD  NINT VSS) gpdk090_nmos1v w=2u   l=100n m=1
+    M6_PD     (NINT CLKB VSS  VSS) gpdk090_nmos1v w=2u   l=100n m=1
+
+    M9_NGON   (NG   VG   VB   VSS) gpdk090_nmos1v w=2u   l=100n m=1
+    M10_NGOFF (NG   VG   VT   VT)  gpdk090_pmos1v w=0.3u l=200n m=1
+    M_KICK    (VG   CLK  VDD  VSS) gpdk090_nmos1v w=1u   l=100n m=1
+
+    MN_SW     (VOUT VG   VIN  VSS) gpdk090_nmos1v w=4u   l=100n m=4
+ends bootstrapped_sh
+
+V_VDD (vdd 0) vsource dc=vdd type=dc
+V_CLK (clk 0) vsource type=pulse val0=0 val1=vdd delay=0 rise=50p fall=50p width=pw period=per
+V_IN  (vin 0) vsource type=sine dc=vdd/2 ampl=0.55 freq=fin
+
+X_SH  (vin vout clk vdd 0) bootstrapped_sh
+C_L   (vout 0) capacitor c=5.12p
+
+simOpts options reltol=1e-4 vabstol=1e-6 iabstol=1e-12 temp=27
+// Capture 130 cycles (skip first 2 for startup) -> 128 coherent samples at end of track
+tran1 tran stop=13.0u maxstep=0.2n errpreset=conservative
+save vin vout clk X_SH.VG X_SH.VT X_SH.VB

@@ -1,0 +1,42 @@
+// ideal_dac_8b.va - Ideal 8-Bit Reconstruction DAC (Verilog-A)
+// Samples latched digital output bits d[7:0] on rising edge of EOC and
+// outputs the ideal reconstructed differential analog voltage.
+`include "constants.vams"
+`include "disciplines.vams"
+
+module ideal_dac_8b(
+    eoc, d7, d6, d5, d4, d3, d2, d1, d0, vout, vss
+);
+    input  eoc, d7, d6, d5, d4, d3, d2, d1, d0, vss;
+    output vout;
+    electrical eoc, d7, d6, d5, d4, d3, d2, d1, d0, vout, vss;
+
+    parameter real vref_diff = 2.4;   // Differential full-scale (+/- 1.2 V)
+    parameter real vth       = 0.6;
+    parameter real tr        = 100p;
+
+    integer code;
+    real    v_recon;
+
+    analog begin
+        @(initial_step) begin
+            code    = 128;
+            v_recon = 0.0;
+        end
+
+        @(cross(V(eoc) - vth, +1)) begin
+            code = 0;
+            if (V(d7) > vth) code = code + 128;
+            if (V(d6) > vth) code = code + 64;
+            if (V(d5) > vth) code = code + 32;
+            if (V(d4) > vth) code = code + 16;
+            if (V(d3) > vth) code = code + 8;
+            if (V(d2) > vth) code = code + 4;
+            if (V(d1) > vth) code = code + 2;
+            if (V(d0) > vth) code = code + 1;
+            v_recon = (code - 128) * (vref_diff / 256.0);
+        end
+
+        V(vout, vss) <+ transition(v_recon, 0, tr, tr);
+    end
+endmodule

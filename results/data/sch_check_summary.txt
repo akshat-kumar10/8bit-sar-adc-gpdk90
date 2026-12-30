@@ -1,0 +1,6 @@
+bootstrapped_sh      errors=0 warnings=0
+strongarm_comp       errors=0 warnings=0
+cdac_array_8b        errors=0 warnings=0
+cdac_8b              errors=0 warnings=0
+sar_adc_top          errors=0 warnings=0
+tb_sar_adc_top       errors=0 warnings=4

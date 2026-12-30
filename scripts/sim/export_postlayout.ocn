@@ -1,0 +1,43 @@
+; export_postlayout.ocn - Export post-layout ADC FFT samples + power & Comparator step
+let((outP ts tin code bitv pwr_vdd pwr_vref pwr_vcm pwr_tot)
+    openResults("/home/work/vlsi_workspace/sar_project/sim/adc_postlayout.raw")
+    selectResult('tran)
+    outP = outfile("/home/work/vlsi_workspace/sar_project/sim/adc_postlayout_samples.csv" "w")
+    fprintf(outP "idx,time,vin_diff,code,vout_ideal,eoc\n")
+    for(i 2 129
+        ts  = (i * 100.0 + 95.0) * 1.0e-9
+        tin = (i * 100.0 + 24.8) * 1.0e-9
+        code = 0
+        for(bi 0 7
+            bitv = value(v(sprintf(nil "d%d" bi)) ts)
+            when(bitv > 0.6
+                code = code + round(expt(2 bi))
+            )
+        )
+        fprintf(outP "%d,%.12e,%.8e,%d,%.8e,%.8e\n"
+            i-2 ts (value(v("vinp") tin) - value(v("vinn") tin)) code value(v("vout_ideal") ts) value(v("eoc") ts))
+    )
+    close(outP)
+    pwr_vdd  = -average(clip(i("V_VDD:p")   200n 13.0u)) * 1.2
+    pwr_vref = -average(clip(i("V_VREFP:p") 200n 13.0u)) * 1.2
+    pwr_vcm  = -average(clip(i("V_VCM:p")   200n 13.0u)) * 0.6
+    pwr_tot  = pwr_vdd + pwr_vref + pwr_vcm
+    outP = outfile("/home/work/vlsi_workspace/sar_project/sim/adc_postlayout_power.txt" "w")
+    fprintf(outP "pwr_vdd_uw=%.4f\npwr_vref_uw=%.4f\npwr_vcm_uw=%.4f\npwr_tot_uw=%.4f\n"
+        pwr_vdd*1e6 pwr_vref*1e6 pwr_vcm*1e6 pwr_tot*1e6)
+    close(outP)
+    printf("=== POSTLAYOUT POWER: vdd=%.2fuW vref=%.2fuW total=%.2fuW ===\n" pwr_vdd*1e6 pwr_vref*1e6 pwr_tot*1e6)
+)
+let((outP ts)
+    openResults("/home/work/vlsi_workspace/sar_project/sim/comp_post_p05.raw")
+    selectResult('tran)
+    outP = outfile("/home/work/vlsi_workspace/sar_project/sim/comp_post_p05.csv" "w")
+    fprintf(outP "time,clk,outp,outn\n")
+    for(k 0 250
+        ts = (0.8 + k * 0.008) * 1.0e-9
+        fprintf(outP "%.12e,%.8e,%.8e,%.8e\n" ts value(v("clk") ts) value(v("outp") ts) value(v("outn") ts))
+    )
+    close(outP)
+)
+printf("=== EXPORT_POSTLAYOUT_DONE ===\n")
+exit()

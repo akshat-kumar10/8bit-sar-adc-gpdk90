@@ -1,0 +1,119 @@
+// sim_adc_top.scs - Full 8-Bit 10 MS/s Asynchronous SAR ADC Coherent FFT (gpdk090)
+simulator lang=spectre
+global 0
+
+// Corner section overridden via command-line or wrapper script
+include "/home/work/gpdk090_v4.6/models/spectre/gpdk090.scs" section=NN
+ahdl_include "/home/work/vlsi_workspace/sar_project/va/sar_logic_8b.va"
+ahdl_include "/home/work/vlsi_workspace/sar_project/va/ideal_dac_8b.va"
+
+parameters vdd=1.2 vcm=vdd/2 vrefp=vdd vrefn=0 fs=10e6 per=1/fs pw=25n fin=1.484375e6 amp=0.95*(vdd/2) temp_c=27
+
+subckt bootstrapped_sh (VIN VOUT CLK VDD VSS)
+    MP_INV (CLKB CLK VDD VDD) gpdk090_pmos1v w=1u l=100n m=1
+    MN_INV (CLKB CLK VSS VSS) gpdk090_nmos1v w=0.5u l=100n m=1
+    C_BOOT (VT VB) gpdk090_mimcap area=492.84p perim=88.8u m=1
+    M1_CHG    (VT   VG   VDD  VT)  gpdk090_pmos1v w=2u   l=100n m=1
+    M2_BRST   (VB   CLKB VSS  VSS) gpdk090_nmos1v w=2u   l=100n m=1
+    M3_VBIN   (VB   VG   VIN  VSS) gpdk090_nmos1v w=2u   l=100n m=1
+    M4_PASS   (VG   NG   VT   VT)  gpdk090_pmos1v w=2u   l=100n m=2
+    M5_SHLD   (VG   VDD  NINT VSS) gpdk090_nmos1v w=2u   l=100n m=1
+    M6_PD     (NINT CLKB VSS  VSS) gpdk090_nmos1v w=2u   l=100n m=1
+    M9_NGON   (NG   VG   VB   VSS) gpdk090_nmos1v w=2u   l=100n m=1
+    M10_NGOFF (NG   VG   VT   VT)  gpdk090_pmos1v w=0.3u l=200n m=1
+    M_KICK    (VG   CLK  VDD  VSS) gpdk090_nmos1v w=1u   l=100n m=1
+    MN_SW     (VOUT VG   VIN  VSS) gpdk090_nmos1v w=4u   l=100n m=4
+ends bootstrapped_sh
+
+subckt strongarm_comp (VINP VINN CLK OUTP OUTN VDD VSS)
+    M_TAIL (TAIL CLK  VSS  VSS) gpdk090_nmos1v w=2u l=100n m=2
+    M_IN1  (DI_N VINP TAIL VSS) gpdk090_nmos1v w=2u l=200n m=4
+    M_IN2  (DI_P VINN TAIL VSS) gpdk090_nmos1v w=2u l=200n m=4
+    M_N1   (OUTN OUTP DI_N VSS) gpdk090_nmos1v w=1u l=100n m=2
+    M_N2   (OUTP OUTN DI_P VSS) gpdk090_nmos1v w=1u l=100n m=2
+    M_P1   (OUTN OUTP VDD  VDD) gpdk090_pmos1v w=2u l=100n m=2
+    M_P2   (OUTP OUTN VDD  VDD) gpdk090_pmos1v w=2u l=100n m=2
+    M_R1   (DI_N CLK  VDD  VDD) gpdk090_pmos1v w=1u l=100n m=1
+    M_R2   (DI_P CLK  VDD  VDD) gpdk090_pmos1v w=1u l=100n m=1
+    M_R3   (OUTN CLK  VDD  VDD) gpdk090_pmos1v w=1u l=100n m=1
+    M_R4   (OUTP CLK  VDD  VDD) gpdk090_pmos1v w=1u l=100n m=1
+ends strongarm_comp
+
+subckt cdac_array_8b (VTOP B7 B6 B5 B4 B3 B2 B1 B0 BDUM)
+    C7   (VTOP B7)   gpdk090_mimcap area=18.3184p perim=17.12u m=128
+    C6   (VTOP B6)   gpdk090_mimcap area=18.3184p perim=17.12u m=64
+    C5   (VTOP B5)   gpdk090_mimcap area=18.3184p perim=17.12u m=32
+    C4   (VTOP B4)   gpdk090_mimcap area=18.3184p perim=17.12u m=16
+    C3   (VTOP B3)   gpdk090_mimcap area=18.3184p perim=17.12u m=8
+    C2   (VTOP B2)   gpdk090_mimcap area=18.3184p perim=17.12u m=4
+    C1   (VTOP B1)   gpdk090_mimcap area=18.3184p perim=17.12u m=2
+    C0   (VTOP B0)   gpdk090_mimcap area=18.3184p perim=17.12u m=1
+    CDUM (VTOP BDUM) gpdk090_mimcap area=18.3184p perim=17.12u m=1
+ends cdac_array_8b
+
+subckt cdac_bit_sw (CAP_B VSAMP B_IN CLK_SAMP CLK_SAMPB VREFP VREFN VDD VSS)
+    parameters wsw=1u
+    MN_S (CAP_B CLK_SAMP  VSAMP VSS) gpdk090_nmos1v w=wsw   l=100n m=1
+    MP_S (CAP_B CLK_SAMPB VSAMP VDD) gpdk090_pmos1v w=2*wsw l=100n m=1
+    // gHi = NAND(B_IN, CLK_SAMPB)
+    MP_NH1 (gHi B_IN      VDD VDD) gpdk090_pmos1v w=0.5u l=100n m=1
+    MP_NH2 (gHi CLK_SAMPB VDD VDD) gpdk090_pmos1v w=0.5u l=100n m=1
+    MN_NH1 (gHi B_IN      nhm VSS) gpdk090_nmos1v w=0.5u l=100n m=1
+    MN_NH2 (nhm CLK_SAMPB VSS VSS) gpdk090_nmos1v w=0.5u l=100n m=1
+    // gLo = NOR(B_IN, CLK_SAMP)
+    MP_RL1 (rlm B_IN     VDD VDD) gpdk090_pmos1v w=0.5u l=100n m=1
+    MP_RL2 (gLo CLK_SAMP rlm VDD) gpdk090_pmos1v w=0.5u l=100n m=1
+    MN_RL1 (gLo B_IN     VSS VSS) gpdk090_nmos1v w=0.5u l=100n m=1
+    MN_RL2 (gLo CLK_SAMP VSS VSS) gpdk090_nmos1v w=0.5u l=100n m=1
+    // Reference drivers
+    MP_RP (CAP_B gHi VREFP VDD) gpdk090_pmos1v w=2*wsw l=100n m=1
+    MN_RN (CAP_B gLo VREFN VSS) gpdk090_nmos1v w=wsw   l=100n m=1
+ends cdac_bit_sw
+
+subckt cdac_8b (VSAMP_P VSAMP_N VTOPP VTOPN VCM VREFP VREFN CLK_SAMP CLK_SAMPB VDD VSS BP7 BP6 BP5 BP4 BP3 BP2 BP1 BP0 BN7 BN6 BN5 BN4 BN3 BN2 BN1 BN0)
+    MN_TP (VTOPP CLK_SAMP  VCM VSS) gpdk090_nmos1v w=2u l=100n m=2
+    MP_TP (VTOPP CLK_SAMPB VCM VDD) gpdk090_pmos1v w=4u l=100n m=2
+    MN_TN (VTOPN CLK_SAMP  VCM VSS) gpdk090_nmos1v w=2u l=100n m=2
+    MP_TN (VTOPN CLK_SAMPB VCM VDD) gpdk090_pmos1v w=4u l=100n m=2
+
+    I_ARR_P (VTOPP CAP_BP7 CAP_BP6 CAP_BP5 CAP_BP4 CAP_BP3 CAP_BP2 CAP_BP1 CAP_BP0 VREFN) cdac_array_8b
+    I_ARR_N (VTOPN CAP_BN7 CAP_BN6 CAP_BN5 CAP_BN4 CAP_BN3 CAP_BN2 CAP_BN1 CAP_BN0 VREFP) cdac_array_8b
+
+    SWP7 (CAP_BP7 VSAMP_P BP7 CLK_SAMP CLK_SAMPB VREFP VREFN VDD VSS) cdac_bit_sw wsw=4u
+    SWP6 (CAP_BP6 VSAMP_P BP6 CLK_SAMP CLK_SAMPB VREFP VREFN VDD VSS) cdac_bit_sw wsw=2u
+    SWP5 (CAP_BP5 VSAMP_P BP5 CLK_SAMP CLK_SAMPB VREFP VREFN VDD VSS) cdac_bit_sw wsw=1u
+    SWP4 (CAP_BP4 VSAMP_P BP4 CLK_SAMP CLK_SAMPB VREFP VREFN VDD VSS) cdac_bit_sw wsw=0.5u
+    SWP3 (CAP_BP3 VSAMP_P BP3 CLK_SAMP CLK_SAMPB VREFP VREFN VDD VSS) cdac_bit_sw wsw=0.5u
+    SWP2 (CAP_BP2 VSAMP_P BP2 CLK_SAMP CLK_SAMPB VREFP VREFN VDD VSS) cdac_bit_sw wsw=0.5u
+    SWP1 (CAP_BP1 VSAMP_P BP1 CLK_SAMP CLK_SAMPB VREFP VREFN VDD VSS) cdac_bit_sw wsw=0.5u
+    SWP0 (CAP_BP0 VSAMP_P BP0 CLK_SAMP CLK_SAMPB VREFP VREFN VDD VSS) cdac_bit_sw wsw=0.5u
+
+    SWN7 (CAP_BN7 VSAMP_N BN7 CLK_SAMP CLK_SAMPB VREFP VREFN VDD VSS) cdac_bit_sw wsw=4u
+    SWN6 (CAP_BN6 VSAMP_N BN6 CLK_SAMP CLK_SAMPB VREFP VREFN VDD VSS) cdac_bit_sw wsw=2u
+    SWN5 (CAP_BN5 VSAMP_N BN5 CLK_SAMP CLK_SAMPB VREFP VREFN VDD VSS) cdac_bit_sw wsw=1u
+    SWN4 (CAP_BN4 VSAMP_N BN4 CLK_SAMP CLK_SAMPB VREFP VREFN VDD VSS) cdac_bit_sw wsw=0.5u
+    SWN3 (CAP_BN3 VSAMP_N BN3 CLK_SAMP CLK_SAMPB VREFP VREFN VDD VSS) cdac_bit_sw wsw=0.5u
+    SWN2 (CAP_BN2 VSAMP_N BN2 CLK_SAMP CLK_SAMPB VREFP VREFN VDD VSS) cdac_bit_sw wsw=0.5u
+    SWN1 (CAP_BN1 VSAMP_N BN1 CLK_SAMP CLK_SAMPB VREFP VREFN VDD VSS) cdac_bit_sw wsw=0.5u
+    SWN0 (CAP_BN0 VSAMP_N BN0 CLK_SAMP CLK_SAMPB VREFP VREFN VDD VSS) cdac_bit_sw wsw=0.5u
+ends cdac_8b
+
+V_VDD   (vdd 0)   vsource dc=vdd type=dc
+V_VREFP (vrefp 0) vsource dc=vrefp type=dc
+V_VCM   (vcm 0)   vsource dc=vcm type=dc
+V_VREFN (vrefn 0) vsource dc=vrefn type=dc
+V_CLK   (clk_samp 0) vsource type=pulse val0=0 val1=vdd delay=0 rise=50p fall=50p width=pw period=per
+V_INP   (vinp 0)  vsource type=sine dc=vcm ampl=amp freq=fin
+V_INN   (vinn 0)  vsource type=sine dc=vcm ampl=-amp freq=fin
+
+I_SH_P (vinp vsamp_p clk_samp vdd 0) bootstrapped_sh
+I_SH_N (vinn vsamp_n clk_samp vdd 0) bootstrapped_sh
+I_CDAC (vsamp_p vsamp_n vtopp vtopn vcm vrefp vrefn clk_samp clk_sampb vdd 0 bp7 bp6 bp5 bp4 bp3 bp2 bp1 bp0 bn7 bn6 bn5 bn4 bn3 bn2 bn1 bn0) cdac_8b
+I_COMP (vtopn vtopp cmp_clk cmp_outp cmp_outn vdd 0) strongarm_comp
+I_LOG  (clk_samp clk_sampb cmp_clk cmp_outp cmp_outn eoc bp7 bp6 bp5 bp4 bp3 bp2 bp1 bp0 bn7 bn6 bn5 bn4 bn3 bn2 bn1 bn0 d7 d6 d5 d4 d3 d2 d1 d0 vdd 0) sar_logic_8b
+I_IDAC (eoc d7 d6 d5 d4 d3 d2 d1 d0 vout_ideal 0) ideal_dac_8b
+
+simOpts options reltol=1e-3 vabstol=1e-5 iabstol=1e-11 temp=27
+// 130 cycles (skip first 2 -> 128 coherent samples)
+tran1 tran stop=13.0u maxstep=0.5n errpreset=moderate
+save clk_samp eoc cmp_clk vtopp vtopn vinp vinn vsamp_p vsamp_n cmp_outp cmp_outn d7 d6 d5 d4 d3 d2 d1 d0 vout_ideal V_VDD:p V_VREFP:p V_VCM:p

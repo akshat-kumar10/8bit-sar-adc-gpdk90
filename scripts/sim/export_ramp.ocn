@@ -1,0 +1,22 @@
+; export_ramp.ocn - Export 768-point static differential ramp codes for INL/DNL
+let((outP ts code bitv)
+    openResults("/home/work/vlsi_workspace/sar_project/sim/adc_ramp.raw")
+    selectResult('tran)
+    outP = outfile("/home/work/vlsi_workspace/sar_project/sim/adc_ramp_samples.csv" "w")
+    fprintf(outP "idx,time,vin_diff,code\n")
+    for(i 2 768
+        ts  = (i * 100.0 + 95.0) * 1.0e-9
+        tin = (i * 100.0 + 24.8) * 1.0e-9
+        code = 0
+        for(bi 0 7
+            bitv = value(v(sprintf(nil "d%d" bi)) ts)
+            when(bitv > 0.6
+                code = code + round(expt(2 bi))
+            )
+        )
+        fprintf(outP "%d,%.12e,%.8e,%d\n" i-2 ts (value(v("vinp") tin) - value(v("vinn") tin)) code)
+    )
+    close(outP)
+    printf("=== EXPORT_RAMP_DONE ===\n")
+    exit()
+)

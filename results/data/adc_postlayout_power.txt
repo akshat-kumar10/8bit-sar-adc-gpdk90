@@ -1,0 +1,4 @@
+pwr_vdd_uw=28.0999
+pwr_vref_uw=115.1048
+pwr_vcm_uw=-0.0053
+pwr_tot_uw=143.1993
