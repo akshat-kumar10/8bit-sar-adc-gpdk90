@@ -152,7 +152,7 @@ All Virtuoso IC617 cellviews are generated procedurally by the SKILL scripts in 
 
 ---
 
-## Resume Highlights
+## Highlights
 
 - **Designed and verified an 8-bit, 10 MS/s, 1.2 V asynchronous SAR ADC in `gpdk090` (Cadence Virtuoso IC617 / Spectre 15.1)** using automated SKILL schematic generation (`0` `schCheck` errors and `0` warnings across refactored views), achieving **7.95 bits ENOB / 49.59 dB SNDR / 59.23 dB SFDR** at **119.0 µW** (**48.3 fJ/conv-step** Walden FoM) and **7.62–7.95 bits ENOB across PVT corners (`NN`/`SS`/`FF`)**.
 - **Engineered a constant-$V_{GS}$ bootstrapped S/H switch (`76.52 dB SFDR` at `4.61 MHz` Nyquist)** and a **dynamic StrongARM comparator (`112 ps` regeneration at `±0.5 LSB`)**, characterizing input-referred mismatch via a **200-run Spectre Monte Carlo sweep** (`μ = +1.45 mV`, `1σ = 9.83 mV`, `3σ = 29.48 mV`) and static linearity via a **768-point ramp** (`DNL +0.33/−0.01 LSB`, `INL +0.18/−0.17 LSB`).
